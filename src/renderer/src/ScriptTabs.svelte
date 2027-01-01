@@ -17,7 +17,7 @@
   } = $props()
 </script>
 
-<div class="flex min-h-9 shrink-0 gap-0.5 overflow-x-auto border-b border-line bg-ink px-1.5 pt-1" role="tablist">
+<div class="flex shrink-0 items-end gap-0.5 overflow-x-auto overflow-y-hidden border-b border-line bg-ink px-1.5 pt-1.5" role="tablist">
   {#each tabs as tab (tab.id)}
     <div
       class="group relative flex max-w-52 shrink-0 items-stretch rounded-t border border-b-0 {tab.active
