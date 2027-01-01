@@ -37,6 +37,26 @@ body {
   font-family: var(--font-mono);
 }
 
+/* Chromium ignores ::-webkit-scrollbar once scrollbar-width is set, so size the bar here. */
+.cm-editor .cm-scroller::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.cm-editor .cm-scroller::-webkit-scrollbar-thumb {
+  background: #6e7681;
+  border-radius: 4px;
+}
+
+.cm-editor .cm-scroller::-webkit-scrollbar-thumb:hover {
+  background: #8b949e;
+}
+
+.cm-editor .cm-scroller::-webkit-scrollbar-track,
+.cm-editor .cm-scroller::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 .cm-tooltip-lint .sieve-syntax {
   display: block;
   margin-top: 0.25rem;
