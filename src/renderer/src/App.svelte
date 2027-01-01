@@ -1019,7 +1019,7 @@
 </div>
 
 {#if dirtyCloseId}
-  {@const closing = tabs.find((t) => t.id === dirtyCloseId)}
+  {const closing = $derived(tabs.find((t) => t.id === dirtyCloseId))}
   <DirtyClosePrompt
     title="{closing?.draftName || closing?.name || 'Script'} has unsaved changes"
     detail="Save this script, or discard the buffer?"
