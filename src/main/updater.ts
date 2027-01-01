@@ -8,7 +8,6 @@ import type { UpdateChannel } from '../shared/types'
 import { getUpdateChannel, getUpdateDownloadDir, setUpdateDownloadDir } from './db'
 
 const REPO = `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}`
-const FEED = `${REPO}/releases/latest`
 const RELEASES = `${REPO}/releases?per_page=30`
 
 type Channel = 'nsis' | 'appimage' | 'portable' | 'page'
@@ -110,12 +109,6 @@ function channelAllows(tag: string, channel: UpdateChannel): boolean {
   return false
 }
 
-async function latestRelease(): Promise<GithubRelease> {
-  const res = await fetch(FEED, { headers: RELEASE_HEADERS })
-  if (!res.ok) throw new Error(`GitHub releases ${res.status}`)
-  return (await res.json()) as GithubRelease
-}
-
 async function listedReleases(): Promise<GithubRelease[]> {
   const res = await fetch(RELEASES, { headers: RELEASE_HEADERS })
   if (!res.ok) throw new Error(`GitHub releases ${res.status}`)
@@ -124,15 +117,19 @@ async function listedReleases(): Promise<GithubRelease[]> {
   return body as GithubRelease[]
 }
 
-async function chosenRelease(): Promise<GithubRelease | null> {
+function needsInstaller(kind: Channel): boolean {
+  return kind === 'portable' || kind === 'nsis' || kind === 'appimage'
+}
+
+async function chosenRelease(kind: Channel): Promise<GithubRelease | null> {
   const channel = getUpdateChannel()
   if (channel === 'off') return null
-  if (channel === 'stable') return latestRelease()
   const rows = (await listedReleases()).filter((release) => !release.draft && channelAllows(release.tag_name, channel))
   rows.sort((left, right) =>
     compareSemver(parseSemver(tagVersion(right.tag_name)), parseSemver(tagVersion(left.tag_name)))
   )
-  return rows[0] ?? null
+  if (!needsInstaller(kind)) return rows[0] ?? null
+  return rows.find((release) => findAsset(release, kind)) ?? null
 }
 
 async function askToUpdate(version: string): Promise<boolean> {
@@ -310,14 +307,7 @@ function assetExtensions(kind: Channel): string[] {
 async function updateFromRelease(release: GithubRelease, kind: Channel): Promise<void> {
   const version = tagVersion(release.tag_name)
   const asset = findAsset(release, kind)
-  if (!asset) {
-    await openReleasePage(
-      release.html_url,
-      version,
-      'Could not find a download for this install.'
-    )
-    return
-  }
+  if (!asset) return
   if (!(await askToUpdate(version))) return
   const suggested = join(defaultUpdateDir(kind), basename(asset.name.replaceAll('\\', '/')))
   const chosen = await askSavePath(suggested, assetExtensions(kind))
@@ -376,7 +366,7 @@ export async function checkForUpdates(manual = false): Promise<void> {
   checking = true
   try {
     const kind = channel()
-    const release = await chosenRelease()
+    const release = await chosenRelease(kind)
     if (!release) {
       if (manual) await showUpToDate()
       return

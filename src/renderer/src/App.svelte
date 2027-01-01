@@ -283,6 +283,21 @@
     if (live) scheduleCheck(live.body)
   }
 
+  function reorderTab(fromId: string, toId: string, place: 'before' | 'after'): void {
+    if (fromId === toId) return
+    const from = tabs.findIndex((t) => t.id === fromId)
+    if (from < 0 || !tabs.some((t) => t.id === toId)) return
+    const [moved] = tabs.splice(from, 1)
+    let insert = tabs.findIndex((t) => t.id === toId)
+    if (insert < 0) {
+      tabs.splice(from, 0, moved)
+      return
+    }
+    if (place === 'after') insert += 1
+    tabs.splice(insert, 0, moved)
+    persistOpenTabs()
+  }
+
   function dropTab(id: string): void {
     const index = tabs.findIndex((t) => t.id === id)
     if (index < 0) return
@@ -973,7 +988,7 @@
         <ScriptTree rows={treeRows} unused={graph.unused} {currentName} onopen={openScript} />
       </aside>
       <main class="flex min-h-0 min-w-0 flex-1 flex-col">
-        <ScriptTabs tabs={tabInfos} onselect={selectTab} onclose={closeTab} />
+        <ScriptTabs tabs={tabInfos} onselect={selectTab} onclose={closeTab} onreorder={reorderTab} />
         <div class="min-h-0 min-w-0 flex-1">
           {#if tab}
             {#key tab.id}

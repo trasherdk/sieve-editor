@@ -52,11 +52,14 @@ jobs:
             echo "No GitHub release for $TAG. electron-builder did not publish."
             exit 1
           fi
-          COUNT="$(gh release view "$TAG" --json assets --jq '.assets | length')"
-          if [ "$COUNT" = "0" ] || [ -z "$COUNT" ]; then
-            echo "Release $TAG has no assets. electron-builder did not publish binaries."
-            exit 1
-          fi
+          ASSETS="$(gh release view "$TAG" --json assets --jq '.assets[].name')"
+          for pattern in 'setup\.exe$' 'portable\.exe$' '\.AppImage$' '\.deb$'; do
+            if ! printf '%s\n' "$ASSETS" | grep -Eq "$pattern"; then
+              echo "Release $TAG is missing an asset matching $pattern. Leaving it unpublished."
+              printf '%s\n' "$ASSETS"
+              exit 1
+            fi
+          done
           node scripts/changelog.mjs "$TAG" "$TAG" > notes.md
           if [[ "$TAG" =~ -(beta|rc)\.[0-9]+$ ]]; then
             gh release edit "$TAG" --title "Sieve Editor $TAG" --notes-file notes.md --draft=false --prerelease --latest=false
