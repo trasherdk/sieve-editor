@@ -38,19 +38,28 @@ function ensureSettings(): void {
   }
 }
 
-function encryptPassword(password: string): string | null {
-  if (!safeStorage.isEncryptionAvailable()) return null
-  return safeStorage.encryptString(password).toString('base64')
+async function encryptPassword(password: string): Promise<string | null> {
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) return null
+  return (await safeStorage.encryptStringAsync(password)).toString('base64')
 }
 
-export function decryptPassword(blob: string | null | undefined): string | null {
+export async function decryptPassword(
+  blob: string | null | undefined
+): Promise<{ password: string; shouldReEncrypt: boolean } | null> {
   if (!blob) return null
-  if (!safeStorage.isEncryptionAvailable()) return null
+  if (!(await safeStorage.isAsyncEncryptionAvailable())) return null
   try {
-    return safeStorage.decryptString(Buffer.from(blob, 'base64'))
+    const { result, shouldReEncrypt } = await safeStorage.decryptStringAsync(Buffer.from(blob, 'base64'))
+    return { password: result, shouldReEncrypt }
   } catch {
     return null
   }
+}
+
+export async function replacePasswordEnc(id: number, password: string): Promise<void> {
+  const passwordEnc = await encryptPassword(password)
+  if (!passwordEnc) return
+  openDb().update(accounts).set({ passwordEnc }).where(eq(accounts.id, id)).run()
 }
 
 function parseOpenTabs(raw: string | null | undefined): OpenTabs | null {
@@ -99,14 +108,14 @@ function findByIdentity(
     .get()
 }
 
-export function saveAccount(input: AccountInput): AccountRecord {
+export async function saveAccount(input: AccountInput): Promise<AccountRecord> {
   const database = openDb()
   const match = findByIdentity(database, input.host, input.port, input.username)
   const id = match?.id ?? input.id
   const existing = id ? database.select().from(accounts).where(eq(accounts.id, id)).get() : undefined
   const passwordEnc =
     input.rememberPassword && input.password
-      ? encryptPassword(input.password)
+      ? await encryptPassword(input.password)
       : input.rememberPassword === false
         ? null
         : (existing?.passwordEnc ?? null)

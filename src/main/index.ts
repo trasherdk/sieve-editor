@@ -10,6 +10,7 @@ import {
   decryptPassword,
   getAccount,
   getEditorPrefs,
+  replacePasswordEnc,
   getWindowBounds,
   listAccounts,
   openDb,
@@ -207,9 +208,16 @@ function registerIpc(): void {
   ipcMain.handle('sieve:connect', async (_e, input: AccountInput) => {
     await disconnect()
     const stored = input.id ? getAccount(input.id)?.passwordEnc ?? null : null
-    const password = input.password || decryptPassword(stored)
+    const decrypted = input.password ? null : await decryptPassword(stored)
+    const password = input.password || decrypted?.password
     if (!password) throw new Error('Password required')
-    const saved = saveAccount({ ...input, rememberPassword: input.rememberPassword ?? Boolean(input.password) })
+    const saved = await saveAccount({
+      ...input,
+      rememberPassword: input.rememberPassword ?? Boolean(input.password)
+    })
+    if (decrypted?.shouldReEncrypt && saved.hasPassword) {
+      await replacePasswordEnc(saved.id, password)
+    }
     const next = new ManageSieveClient()
     try {
       lastCapabilities = await next.connect({
