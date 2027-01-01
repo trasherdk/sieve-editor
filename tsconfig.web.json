@@ -7,15 +7,15 @@
     "src/preload/*.d.ts",
     "src/shared/**/*"
   ],
+  "contentMappers": [{ "package": "@sveltejs/ts-content-mapper" }],
   "compilerOptions": {
     "verbatimModuleSyntax": true,
     "useDefineForClassFields": true,
     "strict": true,
     "allowJs": true,
     "checkJs": true,
-    "baseUrl": ".",
     "paths": {
-      "@shared/*": ["src/shared/*"]
+      "@shared/*": ["./src/shared/*"]
     },
     "lib": ["ESNext", "DOM", "DOM.Iterable"]
   }
